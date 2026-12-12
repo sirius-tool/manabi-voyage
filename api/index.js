@@ -41,9 +41,9 @@ if(a==='rec'){const m=b.minutes|0,mt=(b.material||'').slice(0,100);
  if(s[0].m+m>1440)return ng('1日の勉強時間が24時間を超えてしまいます');
  await sql`insert into records(uid,subject,material,minutes,day) values(${u},${b.subject},${mt},${m},${b.day})`;return ok({})}
 if(a==='recs'){if(!DAY.test(b.from||''))return ng('bad');
- return ok({recs:await sql`select id,subject,material,minutes,day::text day from records where uid=${u} and day>=${b.from} order by day desc,id desc`})}
+ return ok({recs:await sql`select id,subject,material,minutes,day::text as day from records where uid=${u} and day>=${b.from} order by day desc,id desc`})}
 if(a==='del'){await sql`delete from records where id=${b.id|0} and uid=${u}`;return ok({})}
-if(a==='tl')return ok({tl:await sql`select r.subject,r.material,r.minutes,r.day::text day,coalesce(nullif(u.name,''),u.id) name from records r join users u on u.id=r.uid order by r.id desc limit 50`});
+if(a==='tl')return ok({tl:await sql`select r.subject,r.material,r.minutes,r.day::text as day,coalesce(nullif(u.name,''),u.id) name from records r join users u on u.id=r.uid order by r.id desc limit 50`});
 if(a==='gcreate'){const r=await sql`insert into games(black) values(${u}) returning id`;return ok({id:r[0].id})}
 if(a==='gjoin'){const id=b.id|0;await sql`update games set white=${u} where id=${id} and white is null and black<>${u}`;
  const r=await sql`select black,white from games where id=${id}`;
@@ -59,4 +59,4 @@ if(a==='gmove'||a==='gundo'){const id=b.id|0,g=(await sql`select black,white,mov
  else{if(!n||((n-1)%2?g.white:g.black)!==u)return ng('自分の直前の手だけ戻せます');
   await sql`update games set moves=moves-${n-1}::int where id=${id} and jsonb_array_length(moves)=${n}`}
  return ok({})}
-return ng('unknown')}catch(e){console.error(e);res.status(500).json({error:'サーバーエラー'})}};
+return ng('unknown')}catch(e){console.error(e);res.status(500).json({error:'サーバーエラー'+(process.env.DEBUG?'：'+e.message:'')})}};
